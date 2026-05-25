@@ -431,6 +431,42 @@
     }
     .btn-close { background: #eee; color: #555; }
 
+    /* ── Health cards ── */
+    .health-card {
+      background: #fff;
+      border: 1px solid #e0d8f5;
+      border-radius: 12px;
+      padding: 18px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: box-shadow 0.15s;
+    }
+    .health-card:hover { box-shadow: 0 3px 14px rgba(120,100,220,0.12); }
+    .hc-icon {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem;
+      margin-bottom: 6px;
+    }
+    .hc-title { font-size: 0.85rem; font-weight: 700; color: #2d275e; }
+    .hc-sub   { font-size: 0.72rem; color: #9a90b8; margin-bottom: 8px; }
+    .hc-pct   { font-size: 1.9rem; font-weight: 700; color: #3a3060; line-height: 1; }
+    .hc-bar-wrap {
+      background: #ede8ff;
+      border-radius: 6px;
+      height: 8px;
+      margin: 8px 0 4px;
+      overflow: hidden;
+    }
+    .hc-bar {
+      height: 100%;
+      border-radius: 6px;
+      transition: width 1.1s cubic-bezier(.4,0,.2,1);
+    }
+    .hc-count { font-size: 0.75rem; color: #888; font-weight: 600; }
+
     /* ── Loading / empty states ── */
     .loading {
       text-align: center;
@@ -467,8 +503,8 @@
 <!-- ═══════════════════════════════════════════════════ HEADER -->
 <header>
   <div>
-    <h1>&#9638; Badger Traceability Tool</h1>
-    <div class="subtitle">SBSStationary_Badger &nbsp;|&nbsp; project3 &nbsp;|&nbsp; Munich Electrification</div>
+    <h1>&#128279;</span> Traceability Tool</h1>
+    <div class="subtitle">SBSStationary_Badger &nbsp;|&nbsp; Munich Electrification GmbH</div>
   </div>
   <div class="header-badges">
     <span class="badge badge-purple" id="sys-badge">SYS 0</span>
@@ -480,7 +516,7 @@
 <!-- ═══════════════════════════════════════════════════ TOOLBAR -->
 <div class="toolbar">
   <button class="btn btn-primary"   onclick="loadAll()">&#8635; Refresh Data</button>
-  <button class="btn btn-secondary" onclick="loadJira()">&#9654; Load JIRA SW Reqs</button>
+  <button class="btn btn-secondary" onclick="loadJira()">&#9654; Load REQBAR SW Reqs</button>
   <button class="btn btn-accent"    onclick="exportCsv()">&#8659; Export CSV</button>
   <span>
     <span class="status-dot dot-off" id="dot-sys"></span>
@@ -499,7 +535,11 @@
 
 <!-- ═══════════════════════════════════════════════════ TABS -->
 <div class="tabs">
-  <button class="tab-btn active" onclick="switchTab('requirements', this)">
+  <button class="tab-btn active" onclick="switchTab('matrix', this)">
+    <span class="tab-icon">&#128200;</span> Traceability Health
+    <span class="tab-count" id="cnt-matrix">0</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('requirements', this)">
     <span class="tab-icon">&#128196;</span> System Requirements
     <span class="tab-count" id="cnt-reqs">0</span>
   </button>
@@ -511,10 +551,6 @@
     <span class="tab-icon">&#128279;</span> Linking
     <span class="tab-count" id="cnt-links">0</span>
   </button>
-  <button class="tab-btn" onclick="switchTab('matrix', this)">
-    <span class="tab-icon">&#9783;</span> Coverage Matrix
-    <span class="tab-count" id="cnt-matrix">0</span>
-  </button>
   <button class="tab-btn" onclick="switchTab('flow', this)">
     <span class="tab-icon">&#10148;</span> SYS &#8594; SW &#8594; TC Flow
     <span class="tab-count" id="cnt-flow">0</span>
@@ -522,7 +558,7 @@
 </div>
 
 <!-- ═══════════════════════════════════════════════════ TAB 1: REQUIREMENTS -->
-<div class="tab-pane active" id="tab-requirements">
+<div class="tab-pane" id="tab-requirements">
   <div class="stats-row">
     <div class="stat-card"><div class="stat-number" id="s-total-reqs">0</div><div class="stat-label">SYS Requirements</div></div>
     <div class="stat-card blue"><div class="stat-number" id="s-sw-reqs">0</div><div class="stat-label">SW Requirements</div></div>
@@ -545,6 +581,10 @@
       <option value="">All Statuses</option>
       <option value="Approved">Approved</option>
       <option value="Draft">Draft</option>
+    </select>
+    <label>Release:</label>
+    <select id="req-release-filter" onchange="renderReqTable()">
+      <option value="">All Releases</option>
     </select>
     <label>Coverage:</label>
     <select id="req-cov-filter" onchange="renderReqTable()">
@@ -626,7 +666,7 @@
       <tbody id="sw-tbody">
         <tr><td colspan="6">
           <div class="loading"><div class="loading-spinner"></div>
-            Click <strong>Load JIRA SW Reqs</strong> in the toolbar to fetch from JIRA
+            Click <strong>Load REQBAR SW Reqs</strong> in the toolbar to fetch from JIRA
           </div>
         </td></tr>
       </tbody>
@@ -652,23 +692,118 @@
   </div>
 </div>
 
-<!-- ═══════════════════════════════════════════════════ TAB 3: MATRIX -->
-<div class="tab-pane" id="tab-matrix">
-  <div class="section-title">Coverage Matrix &mdash; SYS Requirements &times; Test Cases</div>
-  <div class="filter-bar">
-    <label>Document:</label>
-    <select id="matrix-doc-filter" onchange="renderMatrix()">
-      <option value="">All Documents</option>
-    </select>
-    <label style="margin-left:10px; font-size:0.8rem; color:#888">
-      &#10003; = Test case covers this requirement
-    </label>
-  </div>
-  <div class="matrix-wrap">
-    <div id="matrix-content">
-      <div class="empty-state"><div class="icon">&#9783;</div><p>Load data to render the coverage matrix</p></div>
+<!-- ═══════════════════════════════════════════════════ TAB 3: TRACEABILITY HEALTH -->
+<div class="tab-pane active" id="tab-matrix">
+
+  <div class="section-title">&#128200; Traceability Health &mdash; Badger Project Overview</div>
+
+  <!-- Hero row: donut + key numbers -->
+  <div id="health-hero" style="display:flex;gap:24px;margin-bottom:24px;flex-wrap:wrap;align-items:stretch">
+
+    <!-- Donut -->
+    <div style="background:#fff;border:1px solid #e0d8f5;border-radius:14px;padding:28px 32px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:220px">
+      <div style="font-size:0.75rem;font-weight:700;color:#7a70a0;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:16px">Overall Coverage</div>
+      <svg id="donut-svg" width="160" height="160" viewBox="0 0 160 160">
+        <circle cx="80" cy="80" r="62" fill="none" stroke="#ede8ff" stroke-width="18"/>
+        <circle id="donut-arc" cx="80" cy="80" r="62" fill="none" stroke="#9b7fe8"
+                stroke-width="18" stroke-linecap="round"
+                stroke-dasharray="0 390" stroke-dashoffset="97.5"
+                style="transition:stroke-dasharray 1s ease"/>
+        <text id="donut-pct" x="80" y="76" text-anchor="middle" font-size="28" font-weight="700" fill="#3a3060">0%</text>
+        <text id="donut-sub" x="80" y="98" text-anchor="middle" font-size="11" fill="#9a90b8">loading...</text>
+      </svg>
+      <div id="donut-label" style="font-size:0.78rem;color:#888;margin-top:10px;text-align:center">Fully Traceable Requirements</div>
+    </div>
+
+    <!-- Key numbers -->
+    <div style="display:flex;flex-direction:column;gap:12px;flex:1;min-width:260px;justify-content:center">
+      <div style="background:#fff;border:1px solid #e0d8f5;border-radius:12px;padding:16px 20px">
+        <div style="font-size:0.72rem;font-weight:700;color:#7a70a0;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Project Summary</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 24px" id="health-summary">
+          <span style="font-size:0.82rem;color:#555">SYS Requirements</span><span id="hs-sys" style="font-size:0.82rem;font-weight:700;color:#3a3060">—</span>
+          <span style="font-size:0.82rem;color:#555">SW Requirements</span>
+          <span id="hs-sw" style="font-size:0.82rem;font-weight:700;color:#3a3060">
+            <span id="hs-sw-val">—</span>
+            <span id="hs-sw-hint" onclick="loadJira()" style="font-size:0.68rem;color:#9b7fe8;cursor:pointer;font-weight:600;margin-left:4px;text-decoration:underline;white-space:nowrap">(Load REQBAR SW Reqs)</span>
+          </span>
+          <span style="font-size:0.82rem;color:#555">Test Cases (Badger)</span><span id="hs-tc" style="font-size:0.82rem;font-weight:700;color:#3a3060">—</span>
+          <span style="font-size:0.82rem;color:#555">Fully Traceable</span><span id="hs-e2e" style="font-size:0.82rem;font-weight:700;color:#2a8a4a">—</span>
+          <span style="font-size:0.82rem;color:#555">Orphaned SYS Reqs</span><span id="hs-orphan" style="font-size:0.82rem;font-weight:700;color:#c06010">—</span>
+        </div>
+      </div>
+      <div id="health-last-refresh" style="font-size:0.75rem;color:#aaa;padding-left:4px">Load data to calculate metrics</div>
     </div>
   </div>
+
+  <!-- 5 metric cards -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-bottom:28px" id="health-cards">
+
+    <div class="health-card" id="hc-fwd">
+      <div class="hc-icon" style="background:#dde8ff">&#128279;</div>
+      <div class="hc-title">Forward Traceability</div>
+      <div class="hc-sub">SYS Req → SW Req</div>
+      <div class="hc-pct" id="hcp-fwd">0%</div>
+      <div class="hc-bar-wrap"><div class="hc-bar" id="hcb-fwd" style="width:0%;background:linear-gradient(90deg,#a8c8f8,#6898e8)"></div></div>
+      <div class="hc-count" id="hcc-fwd">— / —</div>
+    </div>
+
+    <div class="health-card" id="hc-ver">
+      <div class="hc-icon" style="background:#d5f5e3">&#9989;</div>
+      <div class="hc-title">Verification</div>
+      <div class="hc-sub">SYS / SW Req → Test Case</div>
+
+      <div style="margin-top:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px">
+          <span style="font-size:0.7rem;color:#7a70a0;font-weight:600">SYS → TC</span>
+          <span id="hcp-ver-sys" style="font-size:0.78rem;font-weight:700;color:#3a3060">0%</span>
+        </div>
+        <div class="hc-bar-wrap"><div class="hc-bar" id="hcb-ver-sys" style="width:0%;background:linear-gradient(90deg,#90dba8,#2a9a4a)"></div></div>
+        <div class="hc-count" id="hcc-ver-sys">— / —</div>
+      </div>
+
+      <div style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px">
+          <span style="font-size:0.7rem;color:#7a70a0;font-weight:600">SW Req → TC</span>
+          <span id="hcp-ver-sw" style="font-size:0.78rem;font-weight:700;color:#3a3060">0%</span>
+        </div>
+        <div class="hc-bar-wrap"><div class="hc-bar" id="hcb-ver-sw" style="width:0%;background:linear-gradient(90deg,#a8d8f8,#2a7ac8)"></div></div>
+        <div class="hc-count" id="hcc-ver-sw">— / — <span style="font-style:italic;color:#bbb">(load SW reqs)</span></div>
+      </div>
+    </div>
+
+    <div class="health-card" id="hc-e2e">
+      <div class="hc-icon" style="background:#e8d5ff">&#128640;</div>
+      <div class="hc-title">End-to-End</div>
+      <div class="hc-sub">SYS → SW → TC</div>
+      <div class="hc-pct" id="hcp-e2e">0%</div>
+      <div class="hc-bar-wrap"><div class="hc-bar" id="hcb-e2e" style="width:0%;background:linear-gradient(90deg,#c8a8f8,#8848d8)"></div></div>
+      <div class="hc-count" id="hcc-e2e">— / —</div>
+    </div>
+
+    <div class="health-card" id="hc-bidir">
+      <div class="hc-icon" style="background:#ffecd5">&#8644;</div>
+      <div class="hc-title">Bidirectional</div>
+      <div class="hc-sub">SW Req ↔ SYS Req</div>
+      <div class="hc-pct" id="hcp-bidir">0%</div>
+      <div class="hc-bar-wrap"><div class="hc-bar" id="hcb-bidir" style="width:0%;background:linear-gradient(90deg,#f8c880,#d88020)"></div></div>
+      <div class="hc-count" id="hcc-bidir">— / —</div>
+    </div>
+
+    <div class="health-card" id="hc-orphan">
+      <div class="hc-icon" style="background:#ffe0e0">&#9888;</div>
+      <div class="hc-title">Orphan Coverage</div>
+      <div class="hc-sub">SYS Reqs with no links</div>
+      <div class="hc-pct" id="hcp-orphan">—</div>
+      <div class="hc-bar-wrap"><div class="hc-bar" id="hcb-orphan" style="width:0%;background:linear-gradient(90deg,#f8a0a0,#d83030)"></div></div>
+      <div class="hc-count" id="hcc-orphan">— orphaned</div>
+    </div>
+
+  </div>
+
+  <!-- hidden select kept for JS compatibility -->
+  <select id="matrix-doc-filter" style="display:none"><option value="">All Documents</option></select>
+  <div id="matrix-content" style="display:none"></div>
+
 </div>
 
 <!-- ═══════════════════════════════════════════════════ TAB 4: FLOW -->
@@ -908,6 +1043,7 @@ async function loadJira() {
       renderSwTable();
       renderReqTable();
       renderLinking();
+      renderMatrix();
       renderFlow();
     }
   } catch(err) {
@@ -1094,18 +1230,32 @@ function populateDocFilters() {
     });
     if (cur) sel.value = cur;
   });
+
+  // Populate release filter from actual data (e.g. 2026R1, 2026R2)
+  const releases = [...new Set(state.sysReqs.map(r => r.project_release).filter(Boolean))].sort();
+  const relSel = document.getElementById('req-release-filter');
+  const curRel = relSel.value;
+  relSel.innerHTML = '<option value="">All Releases</option>';
+  releases.forEach(rel => {
+    const opt = document.createElement('option');
+    opt.value = rel; opt.textContent = rel;
+    relSel.appendChild(opt);
+  });
+  if (curRel) relSel.value = curRel;
 }
 
 // ── TAB 1: Requirements table ─────────────────────────────────
 function renderReqTable() {
   const search    = document.getElementById('req-search').value.toLowerCase();
-  const docFilt   = document.getElementById('req-doc-filter').value;
-  const statusFilt= document.getElementById('req-status-filter').value;
-  const covFilt   = document.getElementById('req-cov-filter').value;
+  const docFilt     = document.getElementById('req-doc-filter').value;
+  const statusFilt  = document.getElementById('req-status-filter').value;
+  const releaseFilt = document.getElementById('req-release-filter').value;
+  const covFilt     = document.getElementById('req-cov-filter').value;
 
   let reqs = state.sysReqs.filter(r => {
-    if (docFilt && r.doc_id !== docFilt) return false;
-    if (statusFilt && r.status !== statusFilt) return false;
+    if (docFilt    && r.doc_id          !== docFilt)    return false;
+    if (statusFilt && r.status          !== statusFilt) return false;
+    if (releaseFilt && r.project_release !== releaseFilt) return false;
     const tcs = state.tcBySysReq[r.id] || [];
     if (covFilt === 'covered'   && tcs.length === 0) return false;
     if (covFilt === 'uncovered' && tcs.length > 0)   return false;
@@ -1199,59 +1349,158 @@ function renderLinking() {
   }).join('');
 }
 
-// ── TAB 3: Coverage Matrix ────────────────────────────────────
+// ── TAB 3: Traceability Health ────────────────────────────────
+let _matrixVisible = false;
+
+function toggleMatrix() {
+  _matrixVisible = !_matrixVisible;
+  document.getElementById('matrix-detail').style.display = _matrixVisible ? 'block' : 'none';
+  document.getElementById('matrix-toggle-label').textContent = _matrixVisible ? 'Hide Detail Matrix' : 'Show Detail Matrix';
+  document.querySelector('#tab-matrix select#matrix-doc-filter').style.display = _matrixVisible ? 'inline-block' : 'none';
+  if (_matrixVisible) _renderDetailMatrix();
+}
+
+function _pct(n, d) { return d > 0 ? Math.round(n / d * 100) : 0; }
+
+function _setCard(suffix, pct, count, total) {
+  document.getElementById(`hcp-${suffix}`).textContent = pct + '%';
+  document.getElementById(`hcb-${suffix}`).style.width = pct + '%';
+  document.getElementById(`hcc-${suffix}`).textContent = `${count} / ${total}`;
+}
+
+function _animateDonut(pct, count, total) {
+  const circ = 2 * Math.PI * 62;   // 389.6
+  const dash  = (pct / 100) * circ;
+  document.getElementById('donut-arc').setAttribute('stroke-dasharray', `${dash} ${circ}`);
+  document.getElementById('donut-pct').textContent  = pct + '%';
+  document.getElementById('donut-sub').textContent  = `${count} of ${total}`;
+
+  // Colour the arc by health
+  const colour = pct >= 80 ? '#4aaa6a' : pct >= 60 ? '#9b7fe8' : pct >= 40 ? '#e8a030' : '#e05050';
+  document.getElementById('donut-arc').setAttribute('stroke', colour);
+  document.getElementById('donut-pct').setAttribute('fill', colour);
+}
+
 function renderMatrix() {
+  if (state.sysReqs.length === 0) return;
+
+  const total = state.sysReqs.length;
+  const badgerTCs = state.testCases.filter(t => t.is_badger);
+
+  // ── Forward: SYS → SW ──────────────────────────────────────
+  const fwdCount  = state.sysReqs.filter(r => (state.swBySysReq[r.id] || []).length > 0).length;
+  const fwdPct    = _pct(fwdCount, total);
+
+  // ── Verification: SYS → TC (direct) ──────────────────────
+  const verSysCount = state.sysReqs.filter(r => (state.tcBySysReq[r.id] || []).length > 0).length;
+  const verSysPct   = _pct(verSysCount, total);
+
+  // ── Verification: SW Req → TC ──────────────────────────────
+  const swWithTC  = state.swReqs.filter(r => (state.tcBySwReq[r.id] || []).length > 0).length;
+  const swVerPct  = _pct(swWithTC, state.swReqs.length);
+
+  // ── End-to-End: SYS → SW → TC ──────────────────────────────
+  const e2eCount  = state.sysReqs.filter(r =>
+    (state.swBySysReq[r.id] || []).length > 0 &&
+    (state.tcBySysReq[r.id] || []).length > 0
+  ).length;
+  const e2ePct    = _pct(e2eCount, total);
+
+  // ── Bidirectional: SW reqs that link back to a valid SYS req
+  const swTotal   = state.swReqs.length;
+  const swLinked  = state.swReqs.filter(r => r.sys_ref && r.sys_ref.trim()).length;
+  const bidirPct  = _pct(swLinked, swTotal);
+
+  // ── Orphans: SYS reqs with NO SW and NO TC ────────────────
+  const orphans   = state.sysReqs.filter(r =>
+    (state.swBySysReq[r.id] || []).length === 0 &&
+    (state.tcBySysReq[r.id] || []).length === 0
+  ).length;
+  const orphanPct = _pct(orphans, total);
+
+  // ── Overall = E2E (most complete definition) ──────────────
+  const overallPct = e2ePct;
+
+  // Update donut
+  _animateDonut(overallPct, e2eCount, total);
+  document.getElementById('donut-label').textContent = 'Fully Traceable (SYS→SW→TC)';
+
+  // Update summary panel
+  document.getElementById('hs-sys').textContent    = total;
+  document.getElementById('hs-sw-val').textContent = swTotal || '—';
+  if (swTotal > 0) document.getElementById('hs-sw-hint').style.display = 'none';
+  document.getElementById('hs-tc').textContent     = badgerTCs.length;
+  document.getElementById('hs-e2e').textContent    = `${e2eCount} / ${total}`;
+  document.getElementById('hs-orphan').textContent = orphans;
+
+  // Update metric cards
+  _setCard('fwd',    fwdPct,    fwdCount,  total);
+  // Verification card — two sub-bars
+  document.getElementById('hcp-ver-sys').textContent = verSysPct + '%';
+  document.getElementById('hcb-ver-sys').style.width = verSysPct + '%';
+  document.getElementById('hcc-ver-sys').textContent = `${verSysCount} / ${total}`;
+  document.getElementById('hcp-ver-sw').textContent  = swVerPct + '%';
+  document.getElementById('hcb-ver-sw').style.width  = swVerPct + '%';
+  const _swHint = state.swReqs.length > 0 ? `${swWithTC} / ${state.swReqs.length}` : '— / —';
+  const _swLoadHint = state.swReqs.length === 0 ? ' <span style="font-style:italic;color:#bbb">(load SW reqs)</span>' : '';
+  document.getElementById('hcc-ver-sw').innerHTML = _swHint + _swLoadHint;
+  _setCard('e2e',    e2ePct,    e2eCount,  total);
+  _setCard('bidir',  bidirPct,  swLinked,  swTotal || 0);
+
+  // Orphan card (lower = better, so invert display)
+  document.getElementById('hcp-orphan').textContent    = orphans + ' reqs';
+  document.getElementById('hcb-orphan').style.width    = orphanPct + '%';
+  document.getElementById('hcc-orphan').textContent    = `${orphans} / ${total} have no links`;
+
+  // Tab count badge = E2E %
+  document.getElementById('cnt-matrix').textContent = overallPct + '%';
+
+  // Update refresh timestamp
+  document.getElementById('health-last-refresh').textContent =
+    `Last calculated: ${new Date().toLocaleTimeString()}`;
+}
+
+function _renderDetailMatrix() {
   const docFilt = document.getElementById('matrix-doc-filter').value;
-
-  let reqs = state.sysReqs.filter(r =>
-    !docFilt || r.doc_id === docFilt
-  );
-
-  // Only show reqs that appear in at least one TC (keep matrix manageable)
+  let reqs = state.sysReqs.filter(r => !docFilt || r.doc_id === docFilt);
   const coveredReqs = reqs.filter(r => (state.tcBySysReq[r.id] || []).length > 0);
   reqs = coveredReqs.length > 0 ? coveredReqs : reqs.slice(0, 50);
 
-  // Collect all relevant TCs
   const tcSet = new Set();
   reqs.forEach(r => (state.tcBySysReq[r.id] || []).forEach(t => tcSet.add(t)));
   const tcs = [...tcSet].sort();
 
   if (reqs.length === 0 || tcs.length === 0) {
     document.getElementById('matrix-content').innerHTML =
-      `<div class="empty-state"><div class="icon">&#9783;</div><p>No coverage data yet. Load data first.</p></div>`;
+      `<div class="empty-state"><div class="icon">&#9783;</div><p>No coverage links found. Load data first.</p></div>`;
     return;
   }
 
   const limitReqs = reqs.slice(0, 100);
   const limitTCs  = tcs.slice(0, 60);
 
-  let html = `<table class="matrix-table">
-    <thead><tr>
-      <th style="transform:none;height:auto;padding:8px 14px;min-width:160px">System Requirement</th>
-      ${limitTCs.map(t => `<th title="${escHtml(t)}">${escHtml(t.replace(/^T/,'T'))}</th>`).join('')}
-    </tr></thead>
-    <tbody>`;
+  let html = `<table class="matrix-table"><thead><tr>
+    <th style="transform:none;height:auto;padding:8px 14px;min-width:160px">System Requirement</th>
+    ${limitTCs.map(t => `<th title="${escHtml(t)}">${escHtml(t)}</th>`).join('')}
+  </tr></thead><tbody>`;
 
   for (const r of limitReqs) {
-    const linkedTCs = new Set(state.tcBySysReq[r.id] || []);
-    const short = (r.heading || r.text || '').substring(0, 40);
+    const linked = new Set(state.tcBySysReq[r.id] || []);
+    const short  = (r.heading || r.text || '').substring(0, 38);
     html += `<tr>
       <td title="${escHtml(r.id + ': ' + (r.heading || r.text || ''))}">
         <span style="font-family:monospace;font-size:0.7rem">${escHtml(r.id)}</span><br>
         <span style="color:#888;font-size:0.68rem">${escHtml(short)}</span>
       </td>
-      ${limitTCs.map(t =>
-        linkedTCs.has(t)
-          ? `<td class="cell-linked" title="${escHtml(r.id)} ↔ ${escHtml(t)}">&#10003;</td>`
-          : `<td class="cell-empty">·</td>`
+      ${limitTCs.map(t => linked.has(t)
+        ? `<td class="cell-linked" title="${escHtml(r.id)} ↔ ${escHtml(t)}">&#10003;</td>`
+        : `<td class="cell-empty">·</td>`
       ).join('')}
     </tr>`;
   }
-
   html += '</tbody></table>';
-  if (reqs.length > 100 || tcs.length > 60) {
-    html += `<p style="padding:8px 14px;font-size:0.75rem;color:#888">Showing ${limitReqs.length}/${reqs.length} reqs &times; ${limitTCs.length}/${tcs.length} TCs. Use the document filter to narrow down.</p>`;
-  }
+  if (reqs.length > 100 || tcs.length > 60)
+    html += `<p style="padding:8px 14px;font-size:0.75rem;color:#888">Showing ${limitReqs.length}/${reqs.length} reqs × ${limitTCs.length}/${tcs.length} TCs</p>`;
   document.getElementById('matrix-content').innerHTML = html;
 }
 
