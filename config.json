@@ -1,0 +1,12 @@
+{
+  "sys-path": "c:\\barcelonSpecSVN\\BARCELONA_REQVIEW\\trunk\\Specification\\documents",
+  "proj-path": "c:\\tool_prep\\tracematrix\\Configuration\\projects.json",
+  "tc-path": "c:\\tool_prep\\sbs-xil-tests\\testcases",
+  "jira-url": "https://melectrification.atlassian.net/jira/software/c/projects/REQBARSW",
+  "jira-email": 
+  "jira-token": 
+  "jira-project": "REQBARSW",
+  "jira-jql": "",
+  "zephyr-token": "",
+  "zephyr-cycle": ""
+}

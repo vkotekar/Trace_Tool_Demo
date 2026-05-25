@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Badger Traceability Tool</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f5f0ff;
+      color: #3a3560;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #c5b8f0, #a8d8ea);
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(130,110,200,0.15);
+    }
+    header h1 {
+      font-size: 1.5rem;
+      color: #2d275e;
+      letter-spacing: 0.5px;
+    }
+    header .subtitle {
+      font-size: 0.85rem;
+      color: #5a5490;
+      margin-top: 2px;
+    }
+    .header-badges {
+      display: flex;
+      gap: 8px;
+    }
+    .badge {
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-green  { background: #c8f0d8; color: #1d6b3a; }
+    .badge-blue   { background: #c5e8ff; color: #1a5a8a; }
+    .badge-purple { background: #e8d5ff; color: #5a2d8a; }
+
+    /* ── Toolbar ── */
+    .toolbar {
+      background: #fff;
+      border-bottom: 1px solid #e0d8f5;
+      padding: 8px 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .btn {
+      padding: 7px 18px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: filter 0.15s;
+    }
+    .btn:hover { filter: brightness(0.93); }
+    .btn-primary   { background: #b8d4f5; color: #1a3d6e; }
+    .btn-secondary { background: #d5ebda; color: #1a5a2e; }
+    .btn-accent    { background: #f5d5e8; color: #7a1a50; }
+    .btn-settings  { background: #e8e0ff; color: #3a1a7a; margin-left: auto; }
+
+    .status-dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 4px;
+    }
+    .dot-ok     { background: #4caf50; }
+    .dot-warn   { background: #ffc107; }
+    .dot-off    { background: #bbb; }
+    .status-txt { font-size: 0.78rem; color: #666; }
+
+    /* ── Tabs ── */
+    .tabs {
+      display: flex;
+      background: #fff;
+      border-bottom: 2px solid #e0d8f5;
+      padding: 0 32px;
+    }
+    .tab-btn {
+      padding: 12px 24px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #7a70a0;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      transition: color 0.15s, border-color 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tab-btn:hover { color: #3a3060; }
+    .tab-btn.active {
+      color: #3a3060;
+      border-bottom-color: #9b7fe8;
+    }
+    .tab-icon { font-size: 1rem; }
+    .tab-count {
+      background: #e8d5ff;
+      color: #5a2d8a;
+      border-radius: 10px;
+      padding: 1px 7px;
+      font-size: 0.7rem;
+    }
+
+    /* ── Tab content ── */
+    .tab-pane { display: none; padding: 24px 32px; }
+    .tab-pane.active { display: block; }
+
+    /* ── Section titles ── */
+    .section-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #3a3060;
+      margin-bottom: 14px;
+      padding-left: 10px;
+      border-left: 4px solid #b8a0f0;
+    }
+
+    /* ── Filter bar ── */
+    .filter-bar {
+      background: #fff;
+      border: 1px solid #e0d8f5;
+      border-radius: 10px;
+      padding: 12px 16px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .filter-bar input,
+    .filter-bar select {
+      padding: 6px 12px;
+      border: 1px solid #d0c8f0;
+      border-radius: 7px;
+      font-size: 0.82rem;
+      color: #3a3060;
+      background: #faf8ff;
+      outline: none;
+    }
+    .filter-bar input:focus,
+    .filter-bar select:focus { border-color: #9b7fe8; }
+    .filter-bar label { font-size: 0.8rem; color: #666; font-weight: 600; }
+
+    /* ── Table ── */
+    .table-wrap {
+      background: #fff;
+      border-radius: 10px;
+      border: 1px solid #e0d8f5;
+      overflow: hidden;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    thead th {
+      background: #ede8ff;
+      color: #3a3060;
+      padding: 10px 14px;
+      text-align: left;
+      font-weight: 700;
+      border-bottom: 2px solid #d0c8f0;
+      white-space: nowrap;
+    }
+    tbody tr { transition: background 0.1s; }
+    tbody tr:hover { background: #f5f0ff; }
+    tbody tr:nth-child(even) { background: #faf8ff; }
+    tbody tr:nth-child(even):hover { background: #f0ebff; }
+    td {
+      padding: 9px 14px;
+      border-bottom: 1px solid #eee8ff;
+      vertical-align: top;
+      max-width: 320px;
+    }
+    .req-id {
+      font-family: 'Consolas', monospace;
+      font-size: 0.78rem;
+      background: #e8f0ff;
+      color: #1a3d8a;
+      padding: 2px 7px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    .req-id.sw  { background: #ffecd5; color: #8a3a00; }
+    .req-id.tc  { background: #d5f5e3; color: #0a5a2a; }
+    .status-pill {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .s-approved  { background: #d5f5e3; color: #1a6a3a; }
+    .s-draft     { background: #fff3cd; color: #7a5a00; }
+    .s-review    { background: #cce8ff; color: #004080; }
+    .s-rejected  { background: #ffe0e0; color: #8a0000; }
+    .s-na        { background: #eee; color: #888; }
+
+    /* ── Linking tab cards ── */
+    .link-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 14px;
+    }
+    .link-card {
+      background: #fff;
+      border: 1px solid #e0d8f5;
+      border-radius: 10px;
+      padding: 14px 16px;
+      transition: box-shadow 0.15s;
+    }
+    .link-card:hover { box-shadow: 0 2px 12px rgba(120,100,220,0.12); }
+    .link-card .card-id {
+      font-family: monospace;
+      font-size: 0.78rem;
+      color: #1a3d8a;
+      background: #e8f0ff;
+      padding: 2px 8px;
+      border-radius: 5px;
+    }
+    .link-card .card-title {
+      margin: 6px 0 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #2d275e;
+    }
+    .link-section { margin-top: 8px; }
+    .link-section-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+    .chip-list { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chip {
+      padding: 2px 9px;
+      border-radius: 12px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .chip-sw { background: #ffecd5; color: #8a3a00; }
+    .chip-tc { background: #d5f5e3; color: #0a5a2a; }
+    .chip-none { background: #f0eeff; color: #9a8abc; font-style: italic; }
+
+    /* ── Matrix tab ── */
+    .matrix-wrap {
+      overflow: auto;
+      max-height: 600px;
+      border: 1px solid #e0d8f5;
+      border-radius: 10px;
+      background: #fff;
+    }
+    .matrix-table th, .matrix-table td {
+      white-space: nowrap;
+      font-size: 0.72rem;
+      padding: 6px 10px;
+    }
+    .matrix-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #ede8ff;
+      transform: rotate(-45deg);
+      transform-origin: bottom left;
+      height: 80px;
+      vertical-align: bottom;
+      min-width: 28px;
+      padding: 4px 2px;
+    }
+    .matrix-table tbody td:first-child {
+      position: sticky;
+      left: 0;
+      background: #f5f0ff;
+      z-index: 1;
+      font-family: monospace;
+      font-size: 0.72rem;
+    }
+    .cell-linked   { text-align: center; color: #2a8a4a; font-weight: 700; font-size: 1rem; }
+    .cell-empty    { text-align: center; color: #ddd; }
+    .cell-partial  { text-align: center; color: #e8a020; font-weight: 700; }
+
+    /* ── Flow tab ── */
+    .flow-wrap {
+      background: #fff;
+      border: 1px solid #e0d8f5;
+      border-radius: 10px;
+      padding: 20px;
+      overflow: auto;
+      min-height: 400px;
+    }
+    .flow-tree { display: flex; flex-direction: column; gap: 12px; }
+    .flow-row { display: flex; align-items: flex-start; gap: 0; }
+    .flow-node {
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      min-width: 160px;
+      max-width: 220px;
+      position: relative;
+    }
+    .flow-sys  { background: #dde8ff; color: #1a3d8a; border: 1.5px solid #a8c0f5; }
+    .flow-sw   { background: #ffecd5; color: #7a3a00; border: 1.5px solid #f5c890; }
+    .flow-tc   { background: #d5f5e3; color: #0a5a2a; border: 1.5px solid #90dba8; }
+    .flow-arrow {
+      align-self: center;
+      color: #a090d0;
+      font-size: 1.1rem;
+      padding: 0 6px;
+    }
+    .flow-group { display: flex; flex-direction: column; gap: 6px; }
+    .flow-children {
+      margin-left: 30px;
+      border-left: 2px dashed #d0c8f0;
+      padding-left: 16px;
+      margin-top: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* ── Stats row ── */
+    .stats-row {
+      display: flex;
+      gap: 14px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .stat-card {
+      background: #fff;
+      border: 1px solid #e0d8f5;
+      border-radius: 10px;
+      padding: 14px 20px;
+      min-width: 130px;
+      text-align: center;
+    }
+    .stat-number {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #6a50c0;
+    }
+    .stat-label {
+      font-size: 0.75rem;
+      color: #888;
+      margin-top: 2px;
+    }
+    .stat-card.green .stat-number  { color: #2a8a4a; }
+    .stat-card.blue .stat-number   { color: #1a5a9a; }
+    .stat-card.orange .stat-number { color: #c06010; }
+    .stat-card.pink .stat-number   { color: #9a2060; }
+
+    /* ── Settings modal ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(60,50,100,0.35);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 14px;
+      padding: 28px 32px;
+      width: 520px;
+      max-width: 95vw;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 8px 32px rgba(60,50,120,0.2);
+    }
+    .modal h2 { font-size: 1.1rem; color: #2d275e; margin-bottom: 20px; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #5a5080;
+      margin-bottom: 4px;
+    }
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #d0c8f0;
+      border-radius: 7px;
+      font-size: 0.83rem;
+      color: #3a3060;
+      background: #faf8ff;
+      outline: none;
+    }
+    .form-group input:focus { border-color: #9b7fe8; }
+    .form-section {
+      background: #f8f5ff;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .form-section-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #7a60b0;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 18px;
+    }
+    .btn-close { background: #eee; color: #555; }
+
+    /* ── Loading / empty states ── */
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #a090c8;
+      font-size: 0.9rem;
+    }
+    .loading-spinner {
+      width: 36px; height: 36px;
+      border: 4px solid #e0d8f5;
+      border-top-color: #9b7fe8;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+      margin: 0 auto 12px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .empty-state {
+      text-align: center;
+      padding: 50px 20px;
+      color: #a090c8;
+    }
+    .empty-state .icon { font-size: 2.5rem; margin-bottom: 10px; }
+    .empty-state p { font-size: 0.85rem; }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #f0ebff; }
+    ::-webkit-scrollbar-thumb { background: #c8b8f0; border-radius: 4px; }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════ HEADER -->
+<header>
+  <div>
+    <h1>&#9638; Badger Traceability Tool</h1>
+    <div class="subtitle">SBSStationary_Badger &nbsp;|&nbsp; project3 &nbsp;|&nbsp; Munich Electrification</div>
+  </div>
+  <div class="header-badges">
+    <span class="badge badge-purple" id="sys-badge">SYS 0</span>
+    <span class="badge badge-blue"   id="sw-badge">SW 0</span>
+    <span class="badge badge-green"  id="tc-badge">TC 0</span>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════ TOOLBAR -->
+<div class="toolbar">
+  <button class="btn btn-primary"   onclick="loadAll()">&#8635; Refresh Data</button>
+  <button class="btn btn-secondary" onclick="loadJira()">&#9654; Load JIRA SW Reqs</button>
+  <button class="btn btn-accent"    onclick="exportCsv()">&#8659; Export CSV</button>
+  <span>
+    <span class="status-dot dot-off" id="dot-sys"></span>
+    <span class="status-txt" id="lbl-sys">SYS: not loaded</span>
+  </span>
+  <span>
+    <span class="status-dot dot-off" id="dot-sw"></span>
+    <span class="status-txt" id="lbl-sw">SW: not loaded</span>
+  </span>
+  <span>
+    <span class="status-dot dot-off" id="dot-tc"></span>
+    <span class="status-txt" id="lbl-tc">TC: not loaded</span>
+  </span>
+  <button class="btn btn-settings" onclick="openSettings()">&#9881; Settings</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ TABS -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('requirements', this)">
+    <span class="tab-icon">&#128196;</span> System Requirements
+    <span class="tab-count" id="cnt-reqs">0</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('sw-reqs', this)">
+    <span class="tab-icon">&#128196;</span> SW Requirements
+    <span class="tab-count" id="cnt-sw">0</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('linking', this)">
+    <span class="tab-icon">&#128279;</span> Linking
+    <span class="tab-count" id="cnt-links">0</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('matrix', this)">
+    <span class="tab-icon">&#9783;</span> Coverage Matrix
+    <span class="tab-count" id="cnt-matrix">0</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('flow', this)">
+    <span class="tab-icon">&#10148;</span> SYS &#8594; SW &#8594; TC Flow
+    <span class="tab-count" id="cnt-flow">0</span>
+  </button>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ TAB 1: REQUIREMENTS -->
+<div class="tab-pane active" id="tab-requirements">
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-number" id="s-total-reqs">0</div><div class="stat-label">SYS Requirements</div></div>
+    <div class="stat-card blue"><div class="stat-number" id="s-sw-reqs">0</div><div class="stat-label">SW Requirements</div></div>
+    <div class="stat-card green"><div class="stat-number" id="s-tcs">0</div><div class="stat-label">Test Cases</div></div>
+    <div class="stat-card orange"><div class="stat-number" id="s-uncovered">0</div><div class="stat-label">Uncovered SYS</div></div>
+    <div class="stat-card pink"><div class="stat-number" id="s-coverage">0%</div><div class="stat-label">TC Coverage</div></div>
+  </div>
+
+  <div class="section-title">System Requirements &mdash; Badger / SBSStationary_Badger (project3)</div>
+
+  <div class="filter-bar">
+    <label>Search:</label>
+    <input type="text" id="req-search" placeholder="ID, title, text..." oninput="renderReqTable()" style="width:220px" />
+    <label>Document:</label>
+    <select id="req-doc-filter" onchange="renderReqTable()">
+      <option value="">All Documents</option>
+    </select>
+    <label>Status:</label>
+    <select id="req-status-filter" onchange="renderReqTable()">
+      <option value="">All Statuses</option>
+      <option value="Approved">Approved</option>
+      <option value="Draft">Draft</option>
+    </select>
+    <label>Coverage:</label>
+    <select id="req-cov-filter" onchange="renderReqTable()">
+      <option value="">All</option>
+      <option value="covered">Covered</option>
+      <option value="uncovered">Uncovered</option>
+    </select>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Req ID</th>
+          <th>Document</th>
+          <th>Section / Title</th>
+          <th>Release</th>
+          <th>Status</th>
+          <th>SW Reqs</th>
+          <th>Test Cases</th>
+        </tr>
+      </thead>
+      <tbody id="req-tbody">
+        <tr><td colspan="7">
+          <div class="loading"><div class="loading-spinner"></div>Click "Refresh Data" to load requirements</div>
+        </td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ TAB 2: SW REQUIREMENTS -->
+<div class="tab-pane" id="tab-sw-reqs">
+  <div class="stats-row" id="sw-stats-row">
+    <div class="stat-card"><div class="stat-number" id="sw-s-total">0</div><div class="stat-label">Total SW Reqs</div></div>
+    <div class="stat-card green"><div class="stat-number" id="sw-s-approved">0</div><div class="stat-label">Req. Approved</div></div>
+    <div class="stat-card" style="--c:#e8a020"><div class="stat-number" id="sw-s-draft" style="color:#c06010">0</div><div class="stat-label">Draft / Review</div></div>
+    <div class="stat-card" style="--c:#f5d5d5"><div class="stat-number" id="sw-s-rejected" style="color:#8a0000">0</div><div class="stat-label">Rejected</div></div>
+    <div class="stat-card blue"><div class="stat-number" id="sw-s-linked">0</div><div class="stat-label">Linked to SYS</div></div>
+  </div>
+
+  <div class="section-title">SW Requirements &mdash; JIRA REQBARSW</div>
+
+  <div class="filter-bar">
+    <label>Search:</label>
+    <input type="text" id="sw-search" placeholder="Key, summary, SYS ref..." oninput="renderSwTable()" style="width:240px" />
+    <label>Status:</label>
+    <select id="sw-status-filter" onchange="renderSwTable()">
+      <option value="">All Statuses</option>
+      <option value="Req. Approved">Req. Approved</option>
+      <option value="Req. Draft">Req. Draft</option>
+      <option value="Req. Rejected">Req. Rejected</option>
+    </select>
+    <label>SYS Link:</label>
+    <select id="sw-link-filter" onchange="renderSwTable()">
+      <option value="">All</option>
+      <option value="linked">Has SYS Link</option>
+      <option value="unlinked">No SYS Link</option>
+    </select>
+    <label>Req Set:</label>
+    <select id="sw-reqset-filter" onchange="renderSwTable()">
+      <option value="">All Sets</option>
+    </select>
+    <span id="sw-count-label" style="margin-left:auto;font-size:0.78rem;color:#888"></span>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>JIRA Key</th>
+          <th>Summary</th>
+          <th>Status</th>
+          <th>SYS Req Linked</th>
+          <th>Requirement Set</th>
+          <th>Release</th>
+        </tr>
+      </thead>
+      <tbody id="sw-tbody">
+        <tr><td colspan="6">
+          <div class="loading"><div class="loading-spinner"></div>
+            Click <strong>Load JIRA SW Reqs</strong> in the toolbar to fetch from JIRA
+          </div>
+        </td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ TAB 3: LINKING -->
+<div class="tab-pane" id="tab-linking">
+  <div class="section-title">Requirement Linking &mdash; SYS &harr; SW &harr; Test Cases</div>
+  <div class="filter-bar">
+    <label>Filter:</label>
+    <input type="text" id="link-search" placeholder="Search requirement ID or title..." oninput="renderLinking()" style="width:260px" />
+    <label>Show only:</label>
+    <select id="link-filter" onchange="renderLinking()">
+      <option value="all">All requirements</option>
+      <option value="linked">Has TC links</option>
+      <option value="unlinked">No TC links</option>
+    </select>
+  </div>
+  <div class="link-grid" id="link-grid">
+    <div class="empty-state"><div class="icon">&#128279;</div><p>Load data to see requirement links</p></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ TAB 3: MATRIX -->
+<div class="tab-pane" id="tab-matrix">
+  <div class="section-title">Coverage Matrix &mdash; SYS Requirements &times; Test Cases</div>
+  <div class="filter-bar">
+    <label>Document:</label>
+    <select id="matrix-doc-filter" onchange="renderMatrix()">
+      <option value="">All Documents</option>
+    </select>
+    <label style="margin-left:10px; font-size:0.8rem; color:#888">
+      &#10003; = Test case covers this requirement
+    </label>
+  </div>
+  <div class="matrix-wrap">
+    <div id="matrix-content">
+      <div class="empty-state"><div class="icon">&#9783;</div><p>Load data to render the coverage matrix</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ TAB 4: FLOW -->
+<div class="tab-pane" id="tab-flow">
+  <div class="section-title">Traceability Flow &mdash; SYS Req &#8594; SW Req &#8594; Test Case</div>
+  <div class="filter-bar">
+    <label>Search SYS Req:</label>
+    <input type="text" id="flow-search" placeholder="e.g. SBS_Sys-188" oninput="renderFlow()" style="width:200px" />
+    <label>Document:</label>
+    <select id="flow-doc-filter" onchange="renderFlow()">
+      <option value="">All</option>
+    </select>
+    <label>Show max:</label>
+    <select id="flow-limit" onchange="renderFlow()">
+      <option value="30">30 requirements</option>
+      <option value="60">60 requirements</option>
+      <option value="100">100 requirements</option>
+    </select>
+  </div>
+  <div class="flow-wrap">
+    <div id="flow-content">
+      <div class="empty-state"><div class="icon">&#10148;</div><p>Load data to view the traceability flow</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ SETTINGS MODAL -->
+<div class="modal-overlay" id="settings-modal">
+  <div class="modal">
+    <h2>&#9881; Settings</h2>
+
+    <div class="form-section">
+      <div class="form-section-title">Paths</div>
+      <div class="form-group">
+        <label>SYS Requirements Folder</label>
+        <input type="text" id="cfg-sys-path" value="c:\barcelonSpecSVN\BARCELONA_REQVIEW\trunk\Specification\documents" />
+      </div>
+      <div class="form-group">
+        <label>Projects Config (projects.json)</label>
+        <input type="text" id="cfg-proj-path" value="c:\tool_prep\tracematrix\Configuration\projects.json" />
+      </div>
+      <div class="form-group">
+        <label>Test Cases Folder</label>
+        <input type="text" id="cfg-tc-path" value="c:\tool_prep\sbs-xil-tests\testcases" />
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">JIRA / SW Requirements</div>
+      <div class="form-group">
+        <label>JIRA Base URL (e.g. https://company.atlassian.net)</label>
+        <input type="text" id="cfg-jira-url" placeholder="https://..." />
+      </div>
+      <div class="form-group">
+        <label>JIRA Email</label>
+        <input type="email" id="cfg-jira-email" placeholder="you@company.com" />
+      </div>
+      <div class="form-group">
+        <label>JIRA API Token</label>
+        <input type="password" id="cfg-jira-token" placeholder="Paste your API token" />
+      </div>
+      <div class="form-group">
+        <label>JIRA Project Key</label>
+        <input type="text" id="cfg-jira-project" value="REQBARSW" />
+      </div>
+      <div class="form-group">
+        <label>JQL Filter (optional, leave blank for all issues)</label>
+        <input type="text" id="cfg-jira-jql" placeholder='issuetype = "SW Requirement"' />
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Zephyr Test Execution</div>
+      <div class="form-group">
+        <label>Zephyr API Token (if different from JIRA)</label>
+        <input type="password" id="cfg-zephyr-token" placeholder="Optional" />
+      </div>
+      <div class="form-group">
+        <label>Test Cycle Name / ID</label>
+        <input type="text" id="cfg-zephyr-cycle" placeholder="e.g. Badger_2026R1" />
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-close" onclick="closeSettings()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSettings()">&#10003; Save Settings</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ JAVASCRIPT -->
+<script>
+// ── Global state ──────────────────────────────────────────────
+const state = {
+  sysReqs: [],
+  swReqs: [],
+  testCases: [],
+  config: {},
+  // Derived lookup maps (built after data loads)
+  tcBySysReq: {},    // sysReqId -> [testCaseIds]
+  tcBySwReq: {},     // swReqId  -> [testCaseIds]
+  swBySysReq: {},    // sysReqId -> [swReqIds]  (from TC docstrings)
+};
+
+// ── Config management ─────────────────────────────────────────
+function loadConfig() {
+  const saved = localStorage.getItem('trace_config');
+  if (saved) {
+    try { state.config = JSON.parse(saved); } catch(e) {}
+  }
+  applyConfigToForm();
+}
+
+function applyConfigToForm() {
+  const c = state.config;
+  if (c['sys-path'])      document.getElementById('cfg-sys-path').value = c['sys-path'];
+  if (c['proj-path'])     document.getElementById('cfg-proj-path').value = c['proj-path'];
+  if (c['tc-path'])       document.getElementById('cfg-tc-path').value = c['tc-path'];
+  if (c['jira-url'])      document.getElementById('cfg-jira-url').value = c['jira-url'];
+  if (c['jira-email'])    document.getElementById('cfg-jira-email').value = c['jira-email'];
+  if (c['jira-token'])    document.getElementById('cfg-jira-token').value = c['jira-token'];
+  if (c['jira-project'])  document.getElementById('cfg-jira-project').value = c['jira-project'];
+  if (c['jira-jql'])      document.getElementById('cfg-jira-jql').value = c['jira-jql'];
+  if (c['zephyr-token'])  document.getElementById('cfg-zephyr-token').value = c['zephyr-token'];
+  if (c['zephyr-cycle'])  document.getElementById('cfg-zephyr-cycle').value = c['zephyr-cycle'];
+}
+
+function saveSettings() {
+  state.config = {
+    'sys-path':      document.getElementById('cfg-sys-path').value.trim(),
+    'proj-path':     document.getElementById('cfg-proj-path').value.trim(),
+    'tc-path':       document.getElementById('cfg-tc-path').value.trim(),
+    'jira-url':      document.getElementById('cfg-jira-url').value.trim(),
+    'jira-email':    document.getElementById('cfg-jira-email').value.trim(),
+    'jira-token':    document.getElementById('cfg-jira-token').value.trim(),
+    'jira-project':  document.getElementById('cfg-jira-project').value.trim(),
+    'jira-jql':      document.getElementById('cfg-jira-jql').value.trim(),
+    'zephyr-token':  document.getElementById('cfg-zephyr-token').value.trim(),
+    'zephyr-cycle':  document.getElementById('cfg-zephyr-cycle').value.trim(),
+  };
+  localStorage.setItem('trace_config', JSON.stringify(state.config));
+  closeSettings();
+  // POST config to server so Python backend also has it
+  fetch('/api/config', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(state.config)
+  }).catch(() => {});
+}
+
+// ── Tab switching ─────────────────────────────────────────────
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── Modal ─────────────────────────────────────────────────────
+function openSettings()  { document.getElementById('settings-modal').classList.add('open'); }
+function closeSettings() { document.getElementById('settings-modal').classList.remove('open'); }
+document.getElementById('settings-modal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeSettings();
+});
+
+// ── Status indicators ─────────────────────────────────────────
+function setStatus(key, ok, text) {
+  const dot = document.getElementById('dot-' + key);
+  const lbl = document.getElementById('lbl-' + key);
+  dot.className = 'status-dot ' + (ok ? 'dot-ok' : (ok === null ? 'dot-warn' : 'dot-off'));
+  lbl.textContent = text;
+}
+
+// ── Load all data ─────────────────────────────────────────────
+async function loadAll() {
+  setStatus('sys', null, 'SYS: loading...');
+  setStatus('tc',  null, 'TC: loading...');
+
+  try {
+    const [sysResp, tcResp] = await Promise.all([
+      fetch('/api/sys-reqs'),
+      fetch('/api/test-cases')
+    ]);
+
+    const sysData = await sysResp.json();
+    const tcData  = await tcResp.json();
+
+    state.sysReqs   = sysData.requirements || [];
+    state.testCases = tcData.test_cases    || [];
+
+    if (sysData.error) {
+      setStatus('sys', false, 'SYS: ' + sysData.error);
+    } else {
+      setStatus('sys', true, `SYS: ${state.sysReqs.length} loaded`);
+    }
+
+    if (tcData.error) {
+      setStatus('tc', false, 'TC: ' + tcData.error);
+    } else {
+      const badger = state.testCases.filter(t => t.is_badger).length;
+      setStatus('tc', true, `TC: ${badger} Badger (${state.testCases.length} total)`);
+    }
+
+    buildLinkMaps();
+    updateBadgesAndStats();
+    populateDocFilters();
+    renderReqTable();
+    renderLinking();
+    renderMatrix();
+    renderFlow();
+
+  } catch(err) {
+    setStatus('sys', false, 'Error: ' + err.message);
+  }
+}
+
+async function loadJira() {
+  setStatus('sw', null, 'SW: fetching JIRA...');
+  // Show loading state in SW tab
+  document.getElementById('sw-tbody').innerHTML =
+    `<tr><td colspan="6"><div class="loading"><div class="loading-spinner"></div>Fetching ${state.config['jira-project'] || 'REQBARSW'} from JIRA — loading all issues, please wait...</div></td></tr>`;
+
+  try {
+    const resp = await fetch('/api/jira-reqs');
+    const data = await resp.json();
+    if (data.error && data.requirements && data.requirements.length === 0) {
+      setStatus('sw', false, 'SW: ' + data.error);
+      document.getElementById('sw-tbody').innerHTML =
+        `<tr><td colspan="6"><div class="empty-state"><div class="icon">&#9888;</div><p>${escHtml(data.error)}</p></div></td></tr>`;
+    } else {
+      state.swReqs = data.requirements || [];
+      const warn = data.error ? ` (warn: ${data.error})` : '';
+      setStatus('sw', true, `SW: ${state.swReqs.length} loaded${warn}`);
+      populateSwFilters();
+      buildLinkMaps();
+      updateBadgesAndStats();
+      renderSwTable();
+      renderReqTable();
+      renderLinking();
+      renderFlow();
+    }
+  } catch(err) {
+    setStatus('sw', false, 'Error: ' + err.message);
+    document.getElementById('sw-tbody').innerHTML =
+      `<tr><td colspan="6"><div class="empty-state"><div class="icon">&#9888;</div><p>Network error: ${escHtml(err.message)}</p></div></td></tr>`;
+  }
+}
+
+// ── Build lookup maps ─────────────────────────────────────────
+function buildLinkMaps() {
+  state.tcBySysReq  = {};
+  state.tcBySwReq   = {};
+  state.swBySysReq  = {};
+  state.sysBySwReq  = {};   // swReqId -> [sysReqIds]  (from JIRA ReqView field)
+
+  // 1. From JIRA SW reqs: direct SYS ↔ SW link via ReqView field
+  for (const sw of state.swReqs) {
+    const sysRef = normId(sw.sys_ref || '');
+    if (sysRef) {
+      if (!state.swBySysReq[sysRef]) state.swBySysReq[sysRef] = [];
+      if (!state.swBySysReq[sysRef].includes(sw.id)) state.swBySysReq[sysRef].push(sw.id);
+
+      if (!state.sysBySwReq[sw.id]) state.sysBySwReq[sw.id] = [];
+      if (!state.sysBySwReq[sw.id].includes(sysRef)) state.sysBySwReq[sw.id].push(sysRef);
+    }
+  }
+
+  // 2. From test case docstrings
+  const badgerTCs = state.testCases.filter(t => t.is_badger);
+  for (const tc of badgerTCs) {
+    for (const sysId of (tc.sys_req_ids || [])) {
+      const norm = normId(sysId);
+      if (!state.tcBySysReq[norm]) state.tcBySysReq[norm] = [];
+      if (!state.tcBySysReq[norm].includes(tc.id)) state.tcBySysReq[norm].push(tc.id);
+    }
+    for (const swId of (tc.sw_req_ids || [])) {
+      if (!state.tcBySwReq[swId]) state.tcBySwReq[swId] = [];
+      if (!state.tcBySwReq[swId].includes(tc.id)) state.tcBySwReq[swId].push(tc.id);
+
+      // Also link SYS reqs to SW reqs via TC docstrings (supplement JIRA data)
+      for (const sysId of (tc.sys_req_ids || [])) {
+        const norm = normId(sysId);
+        if (!state.swBySysReq[norm]) state.swBySysReq[norm] = [];
+        if (!state.swBySysReq[norm].includes(swId)) state.swBySysReq[norm].push(swId);
+      }
+    }
+  }
+}
+
+function normId(id) {
+  // Normalize IDs: SBS-Sys-188 -> SBS_Sys-188
+  return id.replace(/([A-Z]+)-([A-Za-z]+)-(\d+)/, '$1_$2-$3');
+}
+
+// ── Update badges and stats ───────────────────────────────────
+function updateBadgesAndStats() {
+  const sysCount  = state.sysReqs.length;
+  const swCount   = state.swReqs.length;
+  const badgerTCs = state.testCases.filter(t => t.is_badger).length;
+
+  document.getElementById('sys-badge').textContent = `SYS ${sysCount}`;
+  document.getElementById('sw-badge').textContent  = `SW ${swCount}`;
+  document.getElementById('tc-badge').textContent  = `TC ${badgerTCs}`;
+
+  document.getElementById('s-total-reqs').textContent = sysCount;
+  document.getElementById('s-sw-reqs').textContent    = swCount;
+  document.getElementById('s-tcs').textContent        = badgerTCs;
+
+  const covered   = state.sysReqs.filter(r => (state.tcBySysReq[r.id] || []).length > 0).length;
+  const uncovered = sysCount - covered;
+  const pct       = sysCount > 0 ? Math.round(covered / sysCount * 100) : 0;
+  document.getElementById('s-uncovered').textContent = uncovered;
+  document.getElementById('s-coverage').textContent  = pct + '%';
+
+  document.getElementById('cnt-reqs').textContent   = sysCount;
+  document.getElementById('cnt-sw').textContent     = swCount;
+  document.getElementById('cnt-links').textContent  = Object.keys(state.tcBySysReq).length;
+  document.getElementById('cnt-matrix').textContent = covered;
+  document.getElementById('cnt-flow').textContent   = covered;
+
+  // SW req stats
+  if (swCount > 0) {
+    const approved = state.swReqs.filter(r => r.status === 'Req. Approved').length;
+    const rejected = state.swReqs.filter(r => r.status === 'Req. Rejected').length;
+    const linked   = state.swReqs.filter(r => r.sys_ref).length;
+    document.getElementById('sw-s-total').textContent    = swCount;
+    document.getElementById('sw-s-approved').textContent = approved;
+    document.getElementById('sw-s-draft').textContent    = swCount - approved - rejected;
+    document.getElementById('sw-s-rejected').textContent = rejected;
+    document.getElementById('sw-s-linked').textContent   = linked;
+  }
+}
+
+// ── SW Requirements table ─────────────────────────────────────
+function populateSwFilters() {
+  const sets = [...new Set(state.swReqs.map(r => r.req_set).filter(Boolean))].sort();
+  const sel  = document.getElementById('sw-reqset-filter');
+  sel.innerHTML = '<option value="">All Sets</option>';
+  sets.forEach(s => {
+    const o = document.createElement('option');
+    o.value = s; o.textContent = s;
+    sel.appendChild(o);
+  });
+  // Populate status options from actual data
+  const statuses = [...new Set(state.swReqs.map(r => r.status).filter(Boolean))].sort();
+  const sSel = document.getElementById('sw-status-filter');
+  sSel.innerHTML = '<option value="">All Statuses</option>';
+  statuses.forEach(s => {
+    const o = document.createElement('option');
+    o.value = s; o.textContent = s;
+    sSel.appendChild(o);
+  });
+}
+
+function renderSwTable() {
+  const search     = document.getElementById('sw-search').value.toLowerCase();
+  const statusFilt = document.getElementById('sw-status-filter').value;
+  const linkFilt   = document.getElementById('sw-link-filter').value;
+  const reqSetFilt = document.getElementById('sw-reqset-filter').value;
+
+  let reqs = state.swReqs.filter(r => {
+    if (statusFilt && r.status !== statusFilt) return false;
+    if (linkFilt === 'linked'   && !r.sys_ref) return false;
+    if (linkFilt === 'unlinked' && r.sys_ref)  return false;
+    if (reqSetFilt && r.req_set !== reqSetFilt) return false;
+    if (search) {
+      const hay = `${r.id} ${r.summary} ${r.sys_ref} ${r.req_set}`.toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  });
+
+  document.getElementById('sw-count-label').textContent =
+    `Showing ${reqs.length} of ${state.swReqs.length}`;
+
+  const tbody = document.getElementById('sw-tbody');
+  if (reqs.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="icon">&#128270;</div><p>No SW requirements match the filters</p></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = reqs.slice(0, 500).map(r => {
+    const statusClass = r.status === 'Req. Approved' ? 's-approved'
+                      : r.status === 'Req. Rejected' ? 's-rejected'
+                      : r.status.toLowerCase().includes('draft') ? 's-draft' : 's-review';
+
+    const sysChip = r.sys_ref
+      ? `<span class="req-id" style="font-size:0.72rem">${escHtml(r.sys_ref)}</span>`
+      : `<span style="color:#bbb;font-size:0.72rem">—</span>`;
+
+    const tcs = (state.tcBySwReq[r.id] || []);
+    const tcChips = tcs.slice(0,2).map(t => `<span class="req-id tc" style="font-size:0.68rem">${escHtml(t)}</span>`).join(' ');
+    const more = tcs.length > 2 ? `<span style="font-size:0.68rem;color:#888">+${tcs.length-2}</span>` : '';
+
+    const vers = r.versions && r.versions.length ? r.versions.join(', ') : '—';
+
+    return `<tr>
+      <td>
+        <a href="${escHtml(r.jira_url)}" target="_blank"
+           style="font-family:monospace;font-size:0.78rem;color:#1a4d9a;text-decoration:none;font-weight:700"
+           title="Open in JIRA">${escHtml(r.id)}</a>
+      </td>
+      <td style="max-width:340px" title="${escHtml(r.summary)}">${escHtml(r.summary.length > 75 ? r.summary.substring(0,75)+'…' : r.summary)}</td>
+      <td><span class="status-pill ${statusClass}">${escHtml(r.status)}</span></td>
+      <td>${sysChip}</td>
+      <td style="font-size:0.75rem;color:#5a5080">${escHtml(r.req_set || '—')}</td>
+      <td style="font-size:0.74rem;color:#7a6090">${escHtml(vers)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Populate document filter dropdowns ───────────────────────
+function populateDocFilters() {
+  const docs = [...new Set(state.sysReqs.map(r => r.doc_id))].sort();
+  ['req-doc-filter','matrix-doc-filter','flow-doc-filter'].forEach(id => {
+    const sel = document.getElementById(id);
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">All Documents</option>';
+    docs.forEach(d => {
+      const opt = document.createElement('option');
+      opt.value = d; opt.textContent = d;
+      sel.appendChild(opt);
+    });
+    if (cur) sel.value = cur;
+  });
+}
+
+// ── TAB 1: Requirements table ─────────────────────────────────
+function renderReqTable() {
+  const search    = document.getElementById('req-search').value.toLowerCase();
+  const docFilt   = document.getElementById('req-doc-filter').value;
+  const statusFilt= document.getElementById('req-status-filter').value;
+  const covFilt   = document.getElementById('req-cov-filter').value;
+
+  let reqs = state.sysReqs.filter(r => {
+    if (docFilt && r.doc_id !== docFilt) return false;
+    if (statusFilt && r.status !== statusFilt) return false;
+    const tcs = state.tcBySysReq[r.id] || [];
+    if (covFilt === 'covered'   && tcs.length === 0) return false;
+    if (covFilt === 'uncovered' && tcs.length > 0)   return false;
+    if (search) {
+      const hay = (r.id + ' ' + r.heading + ' ' + r.text).toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  });
+
+  const tbody = document.getElementById('req-tbody');
+  if (reqs.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="icon">&#128270;</div><p>No requirements match the current filters</p></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = reqs.map(r => {
+    const tcs  = state.tcBySysReq[r.id] || [];
+    const sws  = state.swBySysReq[r.id] || [];
+    const statusClass = r.status === 'Approved' ? 's-approved' : r.status === 'Draft' ? 's-draft' : 's-na';
+    const content = r.heading || r.text || '';
+    const shortContent = content.length > 80 ? content.substring(0, 80) + '…' : content;
+
+    const swChips = sws.slice(0,3).map(s =>
+      `<span class="req-id sw">${escHtml(s)}</span>`).join(' ');
+    const tcChips = tcs.slice(0,3).map(t =>
+      `<span class="req-id tc">${escHtml(t)}</span>`).join(' ');
+    const moreTC = tcs.length > 3 ? `<span style="font-size:0.7rem;color:#888"> +${tcs.length-3}</span>` : '';
+    const moreSW = sws.length > 3 ? `<span style="font-size:0.7rem;color:#888"> +${sws.length-3}</span>` : '';
+
+    return `<tr>
+      <td><span class="req-id">${escHtml(r.id)}</span></td>
+      <td style="font-size:0.75rem;color:#7a70a0">${escHtml(r.doc_id)}</td>
+      <td title="${escHtml(content)}">${escHtml(shortContent)}</td>
+      <td style="font-size:0.75rem">${escHtml(r.project_release || '')}</td>
+      <td><span class="status-pill ${statusClass}">${escHtml(r.status || 'n/a')}</span></td>
+      <td>${swChips}${moreSW}</td>
+      <td>${tcChips}${moreTC}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── TAB 2: Linking ────────────────────────────────────────────
+function renderLinking() {
+  const search  = document.getElementById('link-search').value.toLowerCase();
+  const filter  = document.getElementById('link-filter').value;
+
+  let reqs = state.sysReqs.filter(r => {
+    const tcs = state.tcBySysReq[r.id] || [];
+    if (filter === 'linked'   && tcs.length === 0) return false;
+    if (filter === 'unlinked' && tcs.length > 0)   return false;
+    if (search) {
+      const hay = (r.id + ' ' + r.heading + ' ' + r.text).toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  }).slice(0, 120);
+
+  const grid = document.getElementById('link-grid');
+  if (reqs.length === 0) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="icon">&#128279;</div><p>No requirements found</p></div>`;
+    return;
+  }
+
+  grid.innerHTML = reqs.map(r => {
+    const tcs = state.tcBySysReq[r.id] || [];
+    const sws = state.swBySysReq[r.id] || [];
+    const content = r.heading || r.text || '';
+    const short = content.length > 60 ? content.substring(0, 60) + '…' : content;
+
+    const swHtml = sws.length > 0
+      ? sws.map(s => `<span class="chip chip-sw">${escHtml(s)}</span>`).join('')
+      : `<span class="chip chip-none">none</span>`;
+
+    const tcHtml = tcs.length > 0
+      ? tcs.map(t => `<span class="chip chip-tc">${escHtml(t)}</span>`).join('')
+      : `<span class="chip chip-none">none</span>`;
+
+    return `<div class="link-card">
+      <span class="card-id">${escHtml(r.id)}</span>
+      <div class="card-title">${escHtml(short)}</div>
+      <div class="link-section">
+        <div class="link-section-label">SW Requirements (JIRA)</div>
+        <div class="chip-list">${swHtml}</div>
+      </div>
+      <div class="link-section" style="margin-top:8px">
+        <div class="link-section-label">Test Cases</div>
+        <div class="chip-list">${tcHtml}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── TAB 3: Coverage Matrix ────────────────────────────────────
+function renderMatrix() {
+  const docFilt = document.getElementById('matrix-doc-filter').value;
+
+  let reqs = state.sysReqs.filter(r =>
+    !docFilt || r.doc_id === docFilt
+  );
+
+  // Only show reqs that appear in at least one TC (keep matrix manageable)
+  const coveredReqs = reqs.filter(r => (state.tcBySysReq[r.id] || []).length > 0);
+  reqs = coveredReqs.length > 0 ? coveredReqs : reqs.slice(0, 50);
+
+  // Collect all relevant TCs
+  const tcSet = new Set();
+  reqs.forEach(r => (state.tcBySysReq[r.id] || []).forEach(t => tcSet.add(t)));
+  const tcs = [...tcSet].sort();
+
+  if (reqs.length === 0 || tcs.length === 0) {
+    document.getElementById('matrix-content').innerHTML =
+      `<div class="empty-state"><div class="icon">&#9783;</div><p>No coverage data yet. Load data first.</p></div>`;
+    return;
+  }
+
+  const limitReqs = reqs.slice(0, 100);
+  const limitTCs  = tcs.slice(0, 60);
+
+  let html = `<table class="matrix-table">
+    <thead><tr>
+      <th style="transform:none;height:auto;padding:8px 14px;min-width:160px">System Requirement</th>
+      ${limitTCs.map(t => `<th title="${escHtml(t)}">${escHtml(t.replace(/^T/,'T'))}</th>`).join('')}
+    </tr></thead>
+    <tbody>`;
+
+  for (const r of limitReqs) {
+    const linkedTCs = new Set(state.tcBySysReq[r.id] || []);
+    const short = (r.heading || r.text || '').substring(0, 40);
+    html += `<tr>
+      <td title="${escHtml(r.id + ': ' + (r.heading || r.text || ''))}">
+        <span style="font-family:monospace;font-size:0.7rem">${escHtml(r.id)}</span><br>
+        <span style="color:#888;font-size:0.68rem">${escHtml(short)}</span>
+      </td>
+      ${limitTCs.map(t =>
+        linkedTCs.has(t)
+          ? `<td class="cell-linked" title="${escHtml(r.id)} ↔ ${escHtml(t)}">&#10003;</td>`
+          : `<td class="cell-empty">·</td>`
+      ).join('')}
+    </tr>`;
+  }
+
+  html += '</tbody></table>';
+  if (reqs.length > 100 || tcs.length > 60) {
+    html += `<p style="padding:8px 14px;font-size:0.75rem;color:#888">Showing ${limitReqs.length}/${reqs.length} reqs &times; ${limitTCs.length}/${tcs.length} TCs. Use the document filter to narrow down.</p>`;
+  }
+  document.getElementById('matrix-content').innerHTML = html;
+}
+
+// ── TAB 4: SYS → SW → TC Flow ────────────────────────────────
+function renderFlow() {
+  const search   = document.getElementById('flow-search').value.toLowerCase();
+  const docFilt  = document.getElementById('flow-doc-filter').value;
+  const limit    = parseInt(document.getElementById('flow-limit').value) || 30;
+
+  let reqs = state.sysReqs.filter(r => {
+    if (docFilt && r.doc_id !== docFilt) return false;
+    if (search) {
+      const hay = (r.id + ' ' + r.heading + ' ' + r.text).toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  }).slice(0, limit);
+
+  if (reqs.length === 0) {
+    document.getElementById('flow-content').innerHTML =
+      `<div class="empty-state"><div class="icon">&#10148;</div><p>No requirements found. Load data first.</p></div>`;
+    return;
+  }
+
+  const rows = reqs.map(r => {
+    const sws = state.swBySysReq[r.id] || [];
+    const tcs = state.tcBySysReq[r.id] || [];
+    const title = (r.heading || r.text || '').substring(0, 50);
+
+    let swFlow = '', tcFlow = '';
+
+    if (sws.length > 0) {
+      swFlow = `<span class="flow-arrow">→</span>
+        <div class="flow-group">${
+          sws.map(s => `<div class="flow-node flow-sw">${escHtml(s)}</div>`).join('')
+        }</div>`;
+    }
+
+    if (tcs.length > 0) {
+      tcFlow = `<span class="flow-arrow">→</span>
+        <div class="flow-group">${
+          tcs.map(t => `<div class="flow-node flow-tc">${escHtml(t)}</div>`).join('')
+        }</div>`;
+    }
+
+    const hasLinks = sws.length > 0 || tcs.length > 0;
+    const opacity = hasLinks ? '' : 'opacity:0.45';
+
+    return `<div class="flow-row" style="${opacity}">
+      <div class="flow-node flow-sys">
+        <div style="font-size:0.68rem;margin-bottom:2px;opacity:0.7">${escHtml(r.id)}</div>
+        ${escHtml(title)}
+      </div>
+      ${swFlow}
+      ${tcFlow}
+    </div>`;
+  }).join('');
+
+  document.getElementById('flow-content').innerHTML =
+    `<div class="flow-tree">${rows}</div>`;
+}
+
+// ── Export CSV ────────────────────────────────────────────────
+function exportCsv() {
+  const rows = [['Req ID','Document','Section/Title','Status','Release','SW Reqs','Test Cases']];
+  for (const r of state.sysReqs) {
+    const tcs = (state.tcBySysReq[r.id] || []).join('; ');
+    const sws = (state.swBySysReq[r.id] || []).join('; ');
+    rows.push([r.id, r.doc_id, r.heading || r.text || '', r.status, r.project_release, sws, tcs]);
+  }
+  const csv = rows.map(row =>
+    row.map(c => '"' + String(c).replace(/"/g,'""') + '"').join(',')
+  ).join('\n');
+
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'badger_traceability.csv';
+  a.click();
+}
+
+// ── Helpers ───────────────────────────────────────────────────
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+// ── Init ──────────────────────────────────────────────────────
+loadConfig();
+// Auto-load on startup
+window.addEventListener('load', () => loadAll());
+</script>
+</body>
+</html>
